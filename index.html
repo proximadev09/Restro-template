@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Order Notifier</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="page active" id="page-order">
+      <div class="card">
+        <div class="header">
+          <div class="logo">
+            <div class="logo-dot"></div>
+            <div class="logo-text">WhatsApp Notifier</div>
+          </div>
+          <h1>Tick. Tap.<br />Notified. ✓</h1>
+          <p>Check items → hit Send → WhatsApp arrives instantly.</p>
+        </div>
+
+        <!-- Phone number -->
+        <div class="phone-bar">
+          <label>📱 To</label>
+          <input type="tel" id="phoneInput" value="+91 9931607655" />
+        </div>
+
+        <!-- Table selector -->
+        <div class="table-bar">
+          <label>🪑 Table</label>
+          <div class="table-chips" id="tableChips"></div>
+        </div>
+
+        <!-- Items -->
+        <div class="table-warning" id="tableWarning">
+          ⚠️ Please select a table before reviewing your order
+        </div>
+        <div class="items-list" id="itemsList"></div>
+
+        <!-- Footer -->
+        <div class="footer">
+          <div class="summary">
+            <div>
+              <div class="summary-label">Selected items</div>
+              <div class="summary-count" id="summaryCount">
+                0 <span>items</span>
+              </div>
+            </div>
+            <div style="text-align: right">
+              <div class="summary-label">Total</div>
+              <div
+                style="
+                  font-family: &quot;Syne&quot;, sans-serif;
+                  font-size: 22px;
+                  font-weight: 800;
+                  color: #f0ede8;
+                "
+                id="summaryTotal"
+              >
+                ₹0.00
+              </div>
+            </div>
+          </div>
+
+          <div class="note-wrap">
+            <textarea
+              class="note-input"
+              id="noteInput"
+              rows="2"
+              placeholder="Add a note... (allergies, special requests)"
+            ></textarea>
+          </div>
+
+          <button
+            class="review-btn"
+            id="reviewBtn"
+            onclick="showConfirm()"
+            disabled
+          >
+            👁 Review Order
+          </button>
+
+          <div class="sent-toast" id="sentToast">
+            ✅ WhatsApp opened! Send the pre-filled message to notify the
+            restaurant.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONFIRMATION PAGE ── -->
+    <div class="page" id="page-confirm">
+      <div class="card">
+        <div class="confirm-header">
+          <button class="back-btn" onclick="goBack()">←</button>
+          <div class="confirm-header-text">
+            <h2>Review Your Order</h2>
+            <p>Check everything looks right before sending</p>
+          </div>
+        </div>
+
+        <div class="confirm-table-badge" id="confirmTableBadge">
+          Table <span id="confirmTableNum">—</span>
+        </div>
+
+        <div class="confirm-items" id="confirmItems"></div>
+
+        <div id="confirmNoteBox"></div>
+
+        <div class="confirm-totals" id="confirmTotals"></div>
+
+        <div class="confirm-footer">
+          <button class="send-btn" onclick="sendWhatsApp()">
+            <span class="wa-icon">💬</span> Confirm & Send to WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SENT PAGE ── -->
+    <div class="page" id="page-sent">
+      <div class="card">
+        <div class="sent-screen">
+          <div class="sent-icon">✓</div>
+          <div class="sent-title">Order Sent!</div>
+          <div class="sent-sub">
+            Your order has been sent via WhatsApp.<br />The restaurant will
+            start preparing it shortly.
+          </div>
+          <button class="new-order-btn" onclick="resetOrder()">
+            + Place Another Order
+          </button>
+        </div>
+      </div>
+    </div>
+    <script>
+      // ── MENU — edit sections and items freely ──
+      const menu = [
+        {
+          section: "Starters",
+          icon: "🥗",
+          items: [
+            { id: 1, name: "Bruschetta al Pomodoro", emoji: "🍅", price: 8.5 },
+            { id: 2, name: "Burrata & Prosciutto", emoji: "🧀", price: 14.0 },
+            { id: 3, name: "Soup of the Day", emoji: "🍲", price: 7.0 },
+            { id: 4, name: "Garlic Bread", emoji: "🥖", price: 5.5 },
+          ],
+        },
+        {
+          section: "Main Course",
+          icon: "🍝",
+          items: [
+            { id: 5, name: "Tagliatelle Ragù", emoji: "🍝", price: 19.0 },
+            { id: 6, name: "Margherita Pizza", emoji: "🍕", price: 15.0 },
+            { id: 7, name: "Grilled Sea Bass", emoji: "🐟", price: 26.5 },
+            { id: 8, name: "Risotto ai Funghi", emoji: "🍄", price: 21.0 },
+            { id: 9, name: "Chicken Parmigiana", emoji: "🍗", price: 18.0 },
+          ],
+        },
+        {
+          section: "Sweets",
+          icon: "🍮",
+          items: [
+            { id: 10, name: "Tiramisu", emoji: "☕", price: 8.5 },
+            { id: 11, name: "Panna Cotta", emoji: "🍮", price: 7.5 },
+            { id: 12, name: "Chocolate Fondant", emoji: "🍫", price: 9.0 },
+          ],
+        },
+        {
+          section: "Drinks",
+          icon: "🍷",
+          items: [
+            { id: 13, name: "House Red Wine", emoji: "🍷", price: 7.0 },
+            { id: 14, name: "Sparkling Water", emoji: "💧", price: 4.5 },
+            { id: 15, name: "Aperol Spritz", emoji: "🍊", price: 10.0 },
+            { id: 16, name: "Fresh Lemonade", emoji: "🍋", price: 4.0 },
+          ],
+        },
+      ];
+
+      // Flat list for lookups
+      const allItems = menu.flatMap((s) => s.items);
+
+      let checked = {};
+      let selectedTable = null;
+
+      // Build table chips
+      const chipWrap = document.getElementById("tableChips");
+      for (let i = 1; i <= 8; i++) {
+        const c = document.createElement("button");
+        c.className = "table-chip";
+        c.textContent = i;
+        c.onclick = () => {
+          selectedTable = i;
+          document
+            .querySelectorAll(".table-chip")
+            .forEach((x) => x.classList.remove("active"));
+          c.classList.add("active");
+          updateSummary();
+        };
+        chipWrap.appendChild(c);
+      }
+
+      // Build sectioned item list
+      const list = document.getElementById("itemsList");
+      menu.forEach((sec) => {
+        // Section heading
+        const heading = document.createElement("div");
+        heading.className = "section-heading";
+        heading.innerHTML = `
+      <span class="section-heading-icon">${sec.icon}</span>
+      <span class="section-heading-label">${sec.section}</span>
+      <div class="section-heading-line"></div>
+    `;
+        list.appendChild(heading);
+
+        // Items in section
+        sec.items.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "item-row";
+          row.id = `row-${item.id}`;
+          row.innerHTML = `
+        <div class="checkbox" id="chk-${item.id}"></div>
+        <span class="item-emoji">${item.emoji}</span>
+        <div class="item-label">
+          <div class="item-name">${item.name}</div>
+          <div class="item-price">₹${item.price.toFixed(2)}</div>
+        </div>
+        <div class="qty-box" id="qty-${item.id}">
+          <button class="qty-btn" onclick="event.stopPropagation();changeQty(${item.id},-1)">−</button>
+          <span class="qty-num" id="qnum-${item.id}">1</span>
+          <button class="qty-btn" onclick="event.stopPropagation();changeQty(${item.id},1)">+</button>
+        </div>
+      `;
+          row.onclick = () => toggleItem(item.id);
+          list.appendChild(row);
+        });
+      });
+
+      function toggleItem(id) {
+        const row = document.getElementById(`row-${id}`);
+        const chk = document.getElementById(`chk-${id}`);
+        if (checked[id]) {
+          delete checked[id];
+          row.classList.remove("checked");
+          chk.textContent = "";
+        } else {
+          checked[id] = 1;
+          row.classList.add("checked");
+          chk.textContent = "✓";
+          document.getElementById(`qnum-${id}`).textContent = 1;
+        }
+        updateSummary();
+      }
+
+      function changeQty(id, delta) {
+        if (!checked[id]) return;
+        checked[id] = Math.max(1, checked[id] + delta);
+        document.getElementById(`qnum-${id}`).textContent = checked[id];
+        updateSummary();
+      }
+
+      function updateSummary() {
+        const ids = Object.keys(checked);
+        const totalQty = ids.reduce((s, id) => s + checked[id], 0);
+        const totalPrice = ids.reduce((s, id) => {
+          const item = allItems.find((i) => i.id == id);
+          return s + item.price * checked[id];
+        }, 0);
+        document.getElementById("summaryCount").innerHTML =
+          `${totalQty} <span>item${totalQty !== 1 ? "s" : ""}</span>`;
+        document.getElementById("summaryTotal").textContent =
+          `₹${totalPrice.toFixed(2)}`;
+        document.getElementById("reviewBtn").disabled =
+          ids.length === 0 || !selectedTable;
+        const warn = document.getElementById("tableWarning");
+        warn.classList.toggle("show", ids.length > 0 && !selectedTable);
+      }
+
+      function showConfirm() {
+        const ids = Object.keys(checked).map(Number);
+        const note = document.getElementById("noteInput").value.trim();
+
+        // Table badge
+        document.getElementById("confirmTableNum").textContent =
+          selectedTable || "—";
+
+        // Build items grouped by section
+        const confirmItems = document.getElementById("confirmItems");
+        confirmItems.innerHTML = "";
+        menu.forEach((sec) => {
+          const secItems = sec.items.filter((i) => checked[i.id]);
+          if (!secItems.length) return;
+          const label = document.createElement("div");
+          label.className = "confirm-section-label";
+          label.textContent = `${sec.icon} ${sec.section}`;
+          confirmItems.appendChild(label);
+          secItems.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "confirm-row";
+            row.innerHTML = `
+          <span class="confirm-emoji">${item.emoji}</span>
+          <span class="confirm-name">${item.name}</span>
+          <span class="confirm-qty">×${checked[item.id]}</span>
+          <span class="confirm-price">₹${(item.price * checked[item.id]).toFixed(2)}</span>
+        `;
+            confirmItems.appendChild(row);
+          });
+        });
+
+        // Note
+        const noteBox = document.getElementById("confirmNoteBox");
+        noteBox.innerHTML = note
+          ? `<div class="confirm-note-box" style="margin:12px 28px 0">📝 "${note}"</div>`
+          : "";
+
+        // Totals
+        const subtotal = ids.reduce((s, id) => {
+          const item = allItems.find((i) => i.id == id);
+          return s + item.price * checked[id];
+        }, 0);
+        const service = subtotal * 0.1;
+        const total = subtotal + service;
+        document.getElementById("confirmTotals").innerHTML = `
+      <div class="confirm-total-row"><span>Subtotal</span><span>₹${subtotal.toFixed(2)}</span></div>
+      <div class="confirm-total-row"><span>Service (10%)</span><span>₹${service.toFixed(2)}</span></div>
+      <div class="confirm-total-row grand"><span>Total</span><span>₹${total.toFixed(2)}</span></div>
+    `;
+
+        showPage("page-confirm");
+      }
+
+      function goBack() {
+        showPage("page-order");
+      }
+
+      function showPage(id) {
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+        window.scrollTo(0, 0);
+      }
+
+      function sendWhatsApp() {
+        const phone = document
+          .getElementById("phoneInput")
+          .value.trim()
+          .replace(/\s+/g, "");
+        const note = document.getElementById("noteInput").value.trim();
+        const ids = Object.keys(checked).map(Number);
+
+        if (!phone) {
+          alert("Enter a phone number first!");
+          goBack();
+          return;
+        }
+
+        const tableStr = selectedTable
+          ? `Table ${selectedTable}`
+          : "No table selected";
+        let msg = `🍽️ *NEW ORDER — ${tableStr}*\n${"─".repeat(26)}\n`;
+
+        menu.forEach((sec) => {
+          const secItems = sec.items.filter((i) => checked[i.id]);
+          if (!secItems.length) return;
+          msg += `\n*${sec.icon} ${sec.section}*\n`;
+          secItems.forEach((item) => {
+            msg += `  ${item.emoji} ${item.name} ×${checked[item.id]}  ₹${(item.price * checked[item.id]).toFixed(2)}\n`;
+          });
+        });
+
+        const subtotal = ids.reduce((s, id) => {
+          const item = allItems.find((i) => i.id == id);
+          return s + item.price * checked[id];
+        }, 0);
+
+        msg += `\n${"─".repeat(26)}\n*TOTAL  ₹${(subtotal * 1.1).toFixed(2)}*`;
+        if (note) msg += `\n\n📝 ${note}`;
+
+        const url = `https://wa.me/${phone.replace("+", "")}?text=${encodeURIComponent(msg)}`;
+        window.open(url, "_blank");
+
+        showPage("page-sent");
+      }
+
+      function resetOrder() {
+        checked = {};
+        selectedTable = null;
+        document.getElementById("noteInput").value = "";
+        document
+          .querySelectorAll(".item-row")
+          .forEach((r) => r.classList.remove("checked"));
+        document
+          .querySelectorAll(".checkbox")
+          .forEach((c) => (c.textContent = ""));
+        document
+          .querySelectorAll(".qty-num")
+          .forEach((q) => (q.textContent = "1"));
+        document
+          .querySelectorAll(".table-chip")
+          .forEach((c) => c.classList.remove("active"));
+        updateSummary();
+        showPage("page-order");
+      }
+
+      updateSummary();
+    </script>
+  </body>
+</html>
